@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>2024 Flood ChiangRai</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <style>
+        body { margin: 0; font-family: sans-serif; }
+        #map {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- FIXED: Make controls appear ABOVE the map --- */
+        .controls {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.88);
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+
+            z-index: 99999; /* Key fix */
+        }
+
+        input[type="range"] {
+            width: 200px;
+            position: relative;
+            z-index: 99999;
+        }
+
+        #playBtn {
+            position: relative;
+            z-index: 99999;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="controls">
+    <div>
+        <label>Time step: </label>
+        <input id="timeSlider" type="range" min="0" max="438" value="0">
+    </div>
+    <div style="margin-top:6px;">
+        <label>Opacity: </label>
+        <input id="opacitySlider" type="range" min="0" max="1" step="0.05" value="0.8">
+    </div>
+    <button id="playBtn" style="margin-top:6px;">Play</button>
+</div>
+
+<div id="map"></div>
+
+<script>
+
+    // -------------------------------
+    // Base map
+    // -------------------------------
+    const map = L.map('map').setView([19.92752221, 99.8385924], 14);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: 'Map data © OpenStreetMap contributors © Kwanchai Pakoksung'
+    }).addTo(map);
+
+
+    // -------------------------------
+    // Flood overlay time series
+    // -------------------------------
+    const floodFrames = [
+            "plt_00000.png",
+            "plt_00030.png",
+            "plt_00060.png",
+            "plt_00090.png",
+            "plt_00120.png",
+            "plt_00150.png",
+            "plt_00180.png",
+            "plt_00210.png",
+            "plt_00240.png",
+            "plt_00270.png",
+            "plt_00300.png",
+            "plt_00330.png",
+            "plt_00360.png",
+            "plt_00390.png",
+            "plt_00420.png",
+            "plt_00450.png",
+            "plt_00480.png",
+            "plt_00510.png",
+            "plt_00540.png",
+            "plt_00570.png",
+            "plt_00600.png",
+            "plt_00630.png",
+            "plt_00660.png",
+            "plt_00690.png",
+            "plt_00720.png",
+            "plt_00750.png",
+            "plt_00780.png",
+            "plt_00810.png",
+            "plt_00840.png",
+            "plt_00870.png",
+            "plt_00900.png",
+            "plt_00930.png",
+            "plt_00960.png",
+            "plt_00990.png",
+            "plt_01020.png",
+            "plt_01050.png",
+            "plt_01080.png",
+            "plt_01110.png",
+            "plt_01140.png",
+            "plt_01170.png",
+            "plt_01200.png",
+            "plt_01230.png",
+            "plt_01260.png",
+            "plt_01290.png",
+            "plt_01320.png",
+            "plt_01350.png",
+            "plt_01380.png",
+            "plt_01410.png",
+            "plt_01440.png",
+            "plt_01470.png",
+            "plt_01500.png",
+            "plt_01530.png",
+            "plt_01560.png",
+            "plt_01590.png",
+            "plt_01620.png",
+            "plt_01650.png",
+            "plt_01680.png",
+            "plt_01710.png",
+            "plt_01740.png",
+            "plt_01770.png",
+            "plt_01800.png",
+            "plt_01830.png",
+            "plt_01860.png",
+            "plt_01890.png",
+            "plt_01920.png",
+            "plt_01950.png",
+            "plt_01980.png",
+            "plt_02010.png",
+            "plt_02040.png",
+            "plt_02070.png",
+            "plt_02100.png",
+            "plt_02130.png",
+            "plt_02160.png",
+            "plt_02190.png",
+            "plt_02220.png",
+            "plt_02250.png",
+            "plt_02280.png",
+            "plt_02310.png",
+            "plt_02340.png",
+            "plt_02370.png",
+            "plt_02400.png",
+            "plt_02430.png",
+            "plt_02460.png",
+            "plt_02490.png",
+            "plt_02520.png",
+            "plt_02550.png",
+            "plt_02580.png",
+            "plt_02610.png",
+            "plt_02640.png",
+            "plt_02670.png",
+            "plt_02700.png",
+            "plt_02730.png",
+            "plt_02760.png",
+            "plt_02790.png",
+            "plt_02820.png",
+            "plt_02850.png",
+            "plt_02880.png",
+            "plt_02910.png",
+            "plt_02940.png",
+            "plt_02970.png",
+            "plt_03000.png",
+            "plt_03030.png",
+            "plt_03060.png",
+            "plt_03090.png",
+            "plt_03120.png",
+            "plt_03150.png",
+            "plt_03180.png",
+            "plt_03210.png",
+            "plt_03240.png",
+            "plt_03270.png",
+            "plt_03300.png",
+            "plt_03330.png",
+            "plt_03360.png",
+            "plt_03390.png",
+            "plt_03420.png",
+            "plt_03450.png",
+            "plt_03480.png",
+            "plt_03510.png",
+            "plt_03540.png",
+            "plt_03570.png",
+            "plt_03600.png",
+            "plt_03630.png",
+            "plt_03660.png",
+            "plt_03690.png",
+            "plt_03720.png",
+            "plt_03750.png",
+            "plt_03780.png",
+            "plt_03810.png",
+            "plt_03840.png",
+            "plt_03870.png",
+            "plt_03900.png",
+            "plt_03930.png",
+            "plt_03960.png",
+            "plt_03990.png",
+            "plt_04020.png",
+            "plt_04050.png",
+            "plt_04080.png",
+            "plt_04110.png",
+            "plt_04140.png",
+            "plt_04170.png",
+            "plt_04200.png",
+            "plt_04230.png",
+            "plt_04260.png",
+            "plt_04290.png",
+            "plt_04320.png",
+            "plt_04350.png",
+            "plt_04380.png",
+            "plt_04410.png",
+            "plt_04440.png",
+            "plt_04470.png",
+            "plt_04500.png",
+            "plt_04530.png",
+            "plt_04560.png",
+            "plt_04590.png",
+            "plt_04620.png",
+            "plt_04650.png",
+            "plt_04680.png",
+            "plt_04710.png",
+            "plt_04740.png",
+            "plt_04770.png",
+            "plt_04800.png",
+            "plt_04830.png",
+            "plt_04860.png",
+            "plt_04890.png",
+            "plt_04920.png",
+            "plt_04950.png",
+            "plt_04980.png",
+            "plt_05010.png",
+            "plt_05040.png",
+            "plt_05070.png",
+            "plt_05100.png",
+            "plt_05130.png",
+            "plt_05160.png",
+            "plt_05190.png",
+            "plt_05220.png",
+            "plt_05250.png",
+            "plt_05280.png",
+            "plt_05310.png",
+            "plt_05340.png",
+            "plt_05370.png",
+            "plt_05400.png",
+            "plt_05430.png",
+            "plt_05460.png",
+            "plt_05490.png",
+            "plt_05520.png",
+            "plt_05550.png",
+            "plt_05580.png",
+            "plt_05610.png",
+            "plt_05640.png",
+            "plt_05670.png",
+            "plt_05700.png",
+            "plt_05730.png",
+            "plt_05760.png",
+            "plt_05790.png",
+            "plt_05820.png",
+            "plt_05850.png",
+            "plt_05880.png",
+            "plt_05910.png",
+            "plt_05940.png",
+            "plt_05970.png",
+            "plt_06000.png",
+            "plt_06030.png",
+            "plt_06060.png",
+            "plt_06090.png",
+            "plt_06120.png",
+            "plt_06150.png",
+            "plt_06180.png",
+            "plt_06210.png",
+            "plt_06240.png",
+            "plt_06270.png",
+            "plt_06300.png",
+            "plt_06330.png",
+            "plt_06360.png",
+            "plt_06390.png",
+            "plt_06420.png",
+            "plt_06450.png",
+            "plt_06480.png",
+            "plt_06510.png",
+            "plt_06540.png",
+            "plt_06570.png",
+            "plt_06600.png",
+            "plt_06630.png",
+            "plt_06660.png",
+            "plt_06690.png",
+            "plt_06720.png",
+            "plt_06750.png",
+            "plt_06780.png",
+            "plt_06810.png",
+            "plt_06840.png",
+            "plt_06870.png",
+            "plt_06900.png",
+            "plt_06930.png",
+            "plt_06960.png",
+            "plt_06990.png",
+            "plt_07020.png",
+            "plt_07050.png",
+            "plt_07080.png",
+            "plt_07110.png",
+            "plt_07140.png",
+            "plt_07170.png",
+            "plt_07200.png",
+            "plt_07230.png",
+            "plt_07260.png",
+            "plt_07290.png",
+            "plt_07320.png",
+            "plt_07350.png",
+            "plt_07380.png",
+            "plt_07410.png",
+            "plt_07440.png",
+            "plt_07470.png",
+            "plt_07500.png",
+            "plt_07530.png",
+            "plt_07560.png",
+            "plt_07590.png",
+            "plt_07620.png",
+            "plt_07650.png",
+            "plt_07680.png",
+            "plt_07710.png",
+            "plt_07740.png",
+            "plt_07770.png",
+            "plt_07800.png",
+            "plt_07830.png",
+            "plt_07860.png",
+            "plt_07890.png",
+            "plt_07920.png",
+            "plt_07950.png",
+            "plt_07980.png",
+            "plt_08010.png",
+            "plt_08040.png",
+            "plt_08070.png",
+            "plt_08100.png",
+            "plt_08130.png",
+            "plt_08160.png",
+            "plt_08190.png",
+            "plt_08220.png",
+            "plt_08250.png",
+            "plt_08280.png",
+            "plt_08310.png",
+            "plt_08340.png",
+            "plt_08370.png",
+            "plt_08400.png",
+            "plt_08430.png",
+            "plt_08460.png",
+            "plt_08490.png",
+            "plt_08520.png",
+            "plt_08550.png",
+            "plt_08580.png",
+            "plt_08610.png",
+            "plt_08640.png",
+            "plt_08670.png",
+            "plt_08700.png",
+            "plt_08730.png",
+            "plt_08760.png",
+            "plt_08790.png",
+            "plt_08820.png",
+            "plt_08850.png",
+            "plt_08880.png",
+            "plt_08910.png",
+            "plt_08940.png",
+            "plt_08970.png",
+            "plt_09000.png",
+            "plt_09030.png",
+            "plt_09060.png",
+            "plt_09090.png",
+            "plt_09120.png",
+            "plt_09150.png",
+            "plt_09180.png",
+            "plt_09210.png",
+            "plt_09240.png",
+            "plt_09270.png",
+            "plt_09300.png",
+            "plt_09330.png",
+            "plt_09360.png",
+            "plt_09390.png",
+            "plt_09420.png",
+            "plt_09450.png",
+            "plt_09480.png",
+            "plt_09510.png",
+            "plt_09540.png",
+            "plt_09570.png",
+            "plt_09600.png",
+            "plt_09630.png",
+            "plt_09660.png",
+            "plt_09690.png",
+            "plt_09720.png",
+            "plt_09750.png",
+            "plt_09780.png",
+            "plt_09810.png",
+            "plt_09840.png",
+            "plt_09870.png",
+            "plt_09900.png",
+            "plt_09930.png",
+            "plt_09960.png",
+            "plt_09990.png",
+            "plt_10020.png",
+            "plt_10050.png",
+            "plt_10080.png",
+            "plt_10110.png",
+            "plt_10140.png",
+            "plt_10170.png",
+            "plt_10200.png",
+            "plt_10230.png",
+            "plt_10260.png",
+            "plt_10290.png",
+            "plt_10320.png",
+            "plt_10350.png",
+            "plt_10380.png",
+            "plt_10410.png",
+            "plt_10440.png",
+            "plt_10470.png",
+            "plt_10500.png",
+            "plt_10530.png",
+            "plt_10560.png",
+            "plt_10590.png",
+            "plt_10620.png",
+            "plt_10650.png",
+            "plt_10680.png",
+            "plt_10710.png",
+            "plt_10740.png",
+            "plt_10770.png",
+            "plt_10800.png",
+            "plt_10830.png",
+            "plt_10860.png",
+            "plt_10890.png",
+            "plt_10920.png",
+            "plt_10950.png",
+            "plt_10980.png",
+            "plt_11010.png",
+            "plt_11040.png",
+            "plt_11070.png",
+            "plt_11100.png",
+            "plt_11130.png",
+            "plt_11160.png",
+            "plt_11190.png",
+            "plt_11220.png",
+            "plt_11250.png",
+            "plt_11280.png",
+            "plt_11310.png",
+            "plt_11340.png",
+            "plt_11370.png",
+            "plt_11400.png",
+            "plt_11430.png",
+            "plt_11460.png",
+            "plt_11490.png",
+            "plt_11520.png",
+            "plt_11550.png",
+            "plt_11580.png",
+            "plt_11610.png",
+            "plt_11640.png",
+            "plt_11670.png",
+            "plt_11700.png",
+            "plt_11730.png",
+            "plt_11760.png",
+            "plt_11790.png",
+            "plt_11820.png",
+            "plt_11850.png",
+            "plt_11880.png",
+            "plt_11910.png",
+            "plt_11940.png",
+            "plt_11970.png",
+            "plt_12000.png",
+            "plt_12030.png",
+            "plt_12060.png",
+            "plt_12090.png",
+            "plt_12120.png",
+            "plt_12150.png",
+            "plt_12180.png",
+            "plt_12210.png",
+            "plt_12240.png",
+            "plt_12270.png",
+            "plt_12300.png",
+            "plt_12330.png",
+            "plt_12360.png",
+            "plt_12390.png",
+            "plt_12420.png",
+            "plt_12450.png",
+            "plt_12480.png",
+            "plt_12510.png",
+            "plt_12540.png",
+            "plt_12570.png",
+            "plt_12600.png",
+            "plt_12630.png",
+            "plt_12660.png",
+            "plt_12690.png",
+            "plt_12720.png",
+            "plt_12750.png",
+            "plt_12780.png",
+            "plt_12810.png",
+            "plt_12840.png",
+            "plt_12870.png",
+            "plt_12900.png",
+            "plt_12930.png",
+            "plt_12960.png",
+            "plt_12990.png",
+            "plt_13020.png",
+            "plt_13050.png",
+            "plt_13080.png",
+            "plt_13110.png",
+            "plt_13140.png"
+    ];
+
+    const imageBounds = [[19.8850498199000008, 99.7723083495999958], [19.9699946090236011, 99.9048764407109786]];
+
+    let currentFrame = 0;
+    let overlay = L.imageOverlay(floodFrames[currentFrame], imageBounds, {opacity: 0.6}).addTo(map);
+
+
+    // -------------------------------
+    // Slider — change frame
+    // -------------------------------
+    const timeSlider = document.getElementById("timeSlider");
+    timeSlider.addEventListener("input", () => {
+        currentFrame = parseInt(timeSlider.value);
+        updateOverlay();
+    });
+
+
+    // -------------------------------
+    // Opacity slider
+    // -------------------------------
+    const opacitySlider = document.getElementById("opacitySlider");
+    opacitySlider.addEventListener("input", () => {
+        overlay.setOpacity(parseFloat(opacitySlider.value));
+    });
+
+
+    // -------------------------------
+    // Play button
+    // -------------------------------
+    let playing = false;
+    let timer = null;
+
+    document.getElementById("playBtn").onclick = () => {
+        if (!playing) {
+            playing = true;
+            document.getElementById("playBtn").innerText = "Pause";
+            timer = setInterval(() => {
+                currentFrame = (currentFrame + 1) % floodFrames.length;
+                timeSlider.value = currentFrame;
+                updateOverlay();
+            }, 300);
+        } else {
+            playing = false;
+            document.getElementById("playBtn").innerText = "Play";
+            clearInterval(timer);
+        }
+    };
+
+
+    // -------------------------------
+    // Update overlay
+    // -------------------------------
+    function updateOverlay() {
+        map.removeLayer(overlay);
+        overlay = L.imageOverlay(
+            floodFrames[currentFrame],
+            imageBounds,
+            { opacity: parseFloat(opacitySlider.value) }
+        ).addTo(map);
+    }
+
+</script>
+
+</body>
+</html>
